@@ -1,4 +1,5 @@
 import { useState } from 'react';
+const API_URL = 'http://localhost:5001';
 
 export default function PublishListing({ currentUser, onAddListing, onGoToVerify }) {
   // ----- State variables / setters -----
@@ -27,7 +28,7 @@ export default function PublishListing({ currentUser, onAddListing, onGoToVerify
 
   // handleSubmit(e):
   //    Validates input, passes the listing to onAddListing then resets the inputs
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     if (!title || !price || !description) {
       setMsg({ text: 'Please fill out all required fields.', type: 'error' });
@@ -39,23 +40,36 @@ export default function PublishListing({ currentUser, onAddListing, onGoToVerify
       return;
     }
 
-    const newListing = {
-      id: Date.now(),
-      title,
-      category,
-      price: parseFloat(price),
-      location: location || 'Campus Center',
-      description,
-      sellerEmail: currentUser.email,
-      status: 'Available'
-    };
+    try {
+      const response = await fetch(`${API_URL}/api/listings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          category,
+          price: parseFloat(price),
+          location: location || 'Campus Center',
+          description,
+          sellerEmail: currentUser.email
+        })
+      });
 
-    onAddListing(newListing);
-    setTitle('');
-    setPrice('');
-    setLocation('');
-    setDescription('');
-    setMsg({ text: 'Listing published successfully!', type: 'success' });
+      const result = await response.json();
+
+      if (!response.ok) {
+        setMsg({ text: result.error || 'Failed to publish listing', type: 'error' });
+        return;
+      }
+
+      onAddListing(result.listing);
+      setTitle('');
+      setPrice('');
+      setLocation('');
+      setDescription('');
+      setMsg({ text: 'Listing published successfully!', type: 'success' });
+    } catch (err) {
+      setMsg({ text: 'Could not connect to server', type: 'error' });
+    }
   }
 
   return (
