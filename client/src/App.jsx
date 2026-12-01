@@ -174,7 +174,7 @@ export default function App() {
 
       {activeTab === 'search' && (
         <SearchBrowseListings
-          listings={listings}
+          //listings={listings}
           currentUser={currentUser}
           onMessageSeller={handleMessageSeller}
           onGoToVerify={() => setActiveTab('verify')}

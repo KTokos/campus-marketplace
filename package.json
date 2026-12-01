@@ -7,7 +7,16 @@
     "server": "npm start --prefix server",
     "build:client": "npm run build --prefix client"
   },
-  "keywords": ["marketplace", "mern", "react", "express", "student"],
+  "keywords": [
+    "marketplace",
+    "mern",
+    "react",
+    "express",
+    "student"
+  ],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "mongodb": "^7.9.1"
+  }
 }
