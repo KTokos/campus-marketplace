@@ -51,18 +51,25 @@ campus-marketplace/
 
 ---
 
+
 ## How to Run
 
-1. **Frontend**:
+1. **Frontend:**
+
    ```bash
    cd client
+   npm install
    npm run dev
    ```
+
    Open `http://localhost:5173`.
 
-2. **Backend**:
+2. **Backend:**
+
    ```bash
    cd server
+   npm install
    node server.js
    ```
-   Runs on `http://localhost:5000`.
+
+   Runs on `http://localhost:5001`.
