@@ -51,14 +51,26 @@ export default function SearchBrowseListings({ onMessageSeller, currentUser, onG
     return matchesSearch && matchesCategory;
   });*/ 
 
+  function clearFilters() {
+    setSearch('');
+    setCategory('All');
+    setMinPrice('');
+    setMaxPrice('');
+    setSelectedItem(null);
+  }
+
   return (
     <div className="card">
       <h2>UC-03: Search and Inspect Listings</h2>
 
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '15px' }}>
+      <p>Search campus listings and find items that match your needs.</p>
+
+      <div style={{ marginBottom: '15px' }}>
+        <label htmlFor="listing-search">Search by keyword</label>
         <input
+          id="listing-search"
           type="text"
-          placeholder="Search by keywords..."
+          placeholder="Search titles or descriptions..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -102,11 +114,11 @@ export default function SearchBrowseListings({ onMessageSeller, currentUser, onG
           <div key={item._id} className="listing-item">
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <strong>{item.title}</strong>
-              <span>${item.price}</span>
+              <strong>${Number(item.price).toFixed(2)}</strong>
             </div>
+
             <div>
-              <small>Category: {item.category}</small> |{' '}
-              <small>Status: <span className={item.status === 'Sold' ? 'tag tag-sold' : 'tag'}>{item.status}</span></small>
+              <small>Category: {item.category}</small>
             </div>
 
             <div style={{ marginTop: '8px' }}>
@@ -124,18 +136,22 @@ export default function SearchBrowseListings({ onMessageSeller, currentUser, onG
                 <p><strong>Pickup Spot:</strong> {item.location}</p>
                 <p><strong>Seller:</strong> {item.sellerEmail}</p>
 
-                {item.status === 'Sold' ? (
-                  <p style={{ color: '#a00' }}>This item has been sold.</p>
+                <p>
+                  <strong>Pickup Spot:</strong> {item.location}
+                </p>
+
+                <p>
+                  <strong>Seller:</strong> {item.sellerEmail}
+                </p>
+
+                {!currentUser || !currentUser.isVerified ? (
+                  <button type="button" onClick={onGoToVerify}>
+                    Verify Account to Message Seller
+                  </button>
                 ) : (
                   <button
-                    onClick={() => {
-                      if (!currentUser || !currentUser.isVerified) {
-                        alert('You must be a verified student to message sellers.');
-                        onGoToVerify();
-                      } else {
-                        onMessageSeller(item);
-                      }
-                    }}
+                    type="button"
+                    onClick={() => onMessageSeller(item)}
                   >
                     Message Seller (UC-04)
                   </button>
