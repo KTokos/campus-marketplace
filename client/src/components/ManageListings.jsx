@@ -2,13 +2,26 @@ import { useState, useEffect } from 'react';
 
 const API_URL = 'http://localhost:5001';
 
-//original
-//export default function ManageListings({ currentUser, listings, onUpdateStatus, onRemoveListing, onGoToVerify }) {
 export default function ManageListings({ currentUser, onGoToVerify }) {
-  // ----- State variables / setters -----
   const [listings, setListings] = useState([]);
 
-  // Returns log in message if current user is not logged in or verified
+  // keep hooks above any early return so their order stays stable
+  useEffect(() => {
+    if (!currentUser?.isVerified) return;
+
+      //    Confirms with the user then deletes the listing and removes it from the list
+    async function loadMyListings() {
+      try {
+        const response = await fetch(`${API_URL}/api/listings`);
+        const data = await response.json();
+        setListings(data.filter((item) => item.sellerEmail === currentUser.email));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    loadMyListings();
+  }, [currentUser?.email]);
+
   if (!currentUser || !currentUser.isVerified) {
     return (
       <div className="card">
@@ -21,50 +34,35 @@ export default function ManageListings({ currentUser, onGoToVerify }) {
     );
   }
 
-  // Filters listings shown based on users email
-  //const myListings = listings.filter((item) => item.sellerEmail === currentUser.email);
-  useEffect(() => {
-    async function loadMyListings() {
-      try {
-        const response = await fetch(`${API_URL}/api/listings`);
-        const data = await response.json();
-        const mine = data.filter((item) => item.sellerEmail === currentUser.email);
-        setListings(mine);
-      } catch (err) {
-        setListings([]);
-      }
-    }
-    loadMyListings();
-  }, [currentUser]);
-
-  async function toggleStatus(id) {
+  async function toggleStatus(item) {
     try {
-      const response = await fetch(`${API_URL}/api/listings/${id}/status`, {
+      const response = await fetch(`${API_URL}/api/listings/${item._id}/status`, {
         method: 'PATCH'
       });
       const result = await response.json();
       if (response.ok) {
-        setListings(listings.map((item) =>
-          item._id === id ? { ...item, status: result.status } : item
-        ));
+        setListings((prev) =>
+          prev.map((l) => (l._id === item._id ? { ...l, status: result.status } : l))
+        );
       }
     } catch (err) {
       console.error(err);
     }
   }
 
-  async function removeListing(id) {
-  try {
-    const response = await fetch(`${API_URL}/api/listings/${id}`, {
-      method: 'DELETE'
-    });
-    if (response.ok) {
-      setListings(listings.filter((item) => item._id !== id));
+  async function removeListing(item) {
+    if (!window.confirm(`Remove "${item.title}"?`)) return;
+    try {
+      const response = await fetch(`${API_URL}/api/listings/${item._id}`, {
+        method: 'DELETE'
+      });
+      if (response.ok) {
+        setListings((prev) => prev.filter((l) => l._id !== item._id));
+      }
+    } catch (err) {
+      console.error(err);
     }
-  } catch (err) {
-    console.error(err);
   }
-}
 
   return (
     <div className="card">
@@ -75,7 +73,11 @@ export default function ManageListings({ currentUser, onGoToVerify }) {
         <p style={{ color: '#666' }}>You have not published any listings yet.</p>
       ) : (
         listings.map((item) => (
-          <div key={item._id} className="listing-item" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div
+            key={item._id}
+            className="listing-item"
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          >
             <div>
               <strong>{item.title}</strong> - ${item.price}
               <div>
@@ -86,13 +88,13 @@ export default function ManageListings({ currentUser, onGoToVerify }) {
             <div>
               <button
                 style={{ marginRight: '8px' }}
-                onClick={() => toggleStatus(item._id)}
+                onClick={() => toggleStatus(item)}
               >
                 {item.status === 'Sold' ? 'Mark as Available' : 'Mark as Sold'}
               </button>
               <button
                 className="danger"
-                onClick={() => removeListing(item._id)}
+                onClick={() => removeListing(item)}
               >
                 Remove
               </button>
