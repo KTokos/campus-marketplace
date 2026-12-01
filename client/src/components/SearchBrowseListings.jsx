@@ -1,82 +1,197 @@
+
 import { useState } from 'react';
 
-export default function SearchBrowseListings({ listings, onMessageSeller, currentUser, onGoToVerify }) {
-  // ----- State variables / setters -----
-
+export default function SearchBrowseListings({
+  listings = [],
+  onMessageSeller,
+  currentUser,
+  onGoToVerify
+}) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
   const [selectedItem, setSelectedItem] = useState(null);
 
-  // Returns the filtered item list based on the search input or selected category
+  // Filter available listings by keyword, category, and price.
   const filtered = listings.filter((item) => {
-    const matchesSearch = item.title.toLowerCase().includes(search.toLowerCase()) ||
-                          item.description.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = category === 'All' || item.category === category;
-    return matchesSearch && matchesCategory;
+    const status = (item.status || 'Available').toLowerCase();
+
+    // Sold and removed listings are not available for purchase.
+    if (status === 'sold' || status === 'removed') {
+      return false;
+    }
+
+    const keyword = search.trim().toLowerCase();
+    const title = (item.title || '').toLowerCase();
+    const description = (item.description || '').toLowerCase();
+
+    const matchesSearch =
+      title.includes(keyword) || description.includes(keyword);
+
+    const matchesCategory =
+      category === 'All' || item.category === category;
+
+    const price = Number(item.price);
+
+    const matchesMin =
+      minPrice === '' || price >= Number(minPrice);
+
+    const matchesMax =
+      maxPrice === '' || price <= Number(maxPrice);
+
+    return (
+      matchesSearch &&
+      matchesCategory &&
+      matchesMin &&
+      matchesMax
+    );
   });
+
+  function clearFilters() {
+    setSearch('');
+    setCategory('All');
+    setMinPrice('');
+    setMaxPrice('');
+    setSelectedItem(null);
+  }
 
   return (
     <div className="card">
       <h2>UC-03: Search and Inspect Listings</h2>
 
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '15px' }}>
+      <p>Search campus listings and find items that match your needs.</p>
+
+      <div style={{ marginBottom: '15px' }}>
+        <label htmlFor="listing-search">Search by keyword</label>
         <input
+          id="listing-search"
           type="text"
-          placeholder="Search by keywords..."
+          placeholder="Search titles or descriptions..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: '150px' }}>
-          <option value="All">All Categories</option>
-          <option value="Textbooks">Textbooks</option>
-          <option value="Electronics">Electronics</option>
-          <option value="Furniture">Furniture</option>
-          <option value="Supplies">Supplies</option>
-          <option value="Other">Other</option>
-        </select>
       </div>
 
+      <div style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '12px',
+        marginBottom: '15px'
+      }}>
+        <div>
+          <label htmlFor="listing-category">Category</label>
+          <select
+            id="listing-category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="All">All Categories</option>
+            <option value="Textbooks">Textbooks</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Furniture">Furniture</option>
+            <option value="Supplies">Supplies</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="minimum-price">Minimum price ($)</label>
+          <input
+            id="minimum-price"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="No minimum"
+            value={minPrice}
+            onChange={(e) => setMinPrice(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="maximum-price">Maximum price ($)</label>
+          <input
+            id="maximum-price"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="No maximum"
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <button type="button" onClick={clearFilters}>
+        Clear Filters
+      </button>
+
+      <p>
+        <strong>{filtered.length}</strong> available listing(s) found.
+      </p>
+
       {filtered.length === 0 ? (
-        <p style={{ color: '#666' }}>No listings found. Post a new one under 'Post Listing'!</p>
+        <div className="message-box">
+          No listings found. Try changing your search or filters.
+        </div>
       ) : (
         filtered.map((item) => (
           <div key={item.id} className="listing-item">
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              gap: '10px'
+            }}>
               <strong>{item.title}</strong>
-              <span>${item.price}</span>
+              <strong>${Number(item.price).toFixed(2)}</strong>
             </div>
+
             <div>
-              <small>Category: {item.category}</small> |{' '}
-              <small>Status: <span className={item.status === 'Sold' ? 'tag tag-sold' : 'tag'}>{item.status}</span></small>
+              <small>Category: {item.category}</small>
             </div>
 
             <div style={{ marginTop: '8px' }}>
               <button
-                onClick={() => setSelectedItem(selectedItem?.id === item.id ? null : item)}
-                style={{ fontSize: '12px', padding: '3px 8px' }}
+                type="button"
+                onClick={() =>
+                  setSelectedItem(
+                    selectedItem?.id === item.id ? null : item
+                  )
+                }
               >
-                {selectedItem?.id === item.id ? 'Hide Details' : 'Inspect Details'}
+                {selectedItem?.id === item.id
+                  ? 'Hide Details'
+                  : 'Inspect Details'}
               </button>
             </div>
 
             {selectedItem?.id === item.id && (
-              <div style={{ marginTop: '10px', padding: '10px', background: '#f9f9f9', borderTop: '1px solid #eee' }}>
-                <p><strong>Description:</strong> {item.description}</p>
-                <p><strong>Pickup Spot:</strong> {item.location}</p>
-                <p><strong>Seller:</strong> {item.sellerEmail}</p>
+              <div style={{
+                marginTop: '10px',
+                padding: '10px',
+                background: '#f9f9f9',
+                borderTop: '1px solid #eee'
+              }}>
+                <p>
+                  <strong>Description:</strong> {item.description}
+                </p>
 
-                {item.status === 'Sold' ? (
-                  <p style={{ color: '#a00' }}>This item has been sold.</p>
+                <p>
+                  <strong>Pickup Spot:</strong> {item.location}
+                </p>
+
+                <p>
+                  <strong>Seller:</strong> {item.sellerEmail}
+                </p>
+
+                {!currentUser || !currentUser.isVerified ? (
+                  <button type="button" onClick={onGoToVerify}>
+                    Verify Account to Message Seller
+                  </button>
                 ) : (
                   <button
-                    onClick={() => {
-                      if (!currentUser || !currentUser.isVerified) {
-                        alert('You must be a verified student to message sellers.');
-                        onGoToVerify();
-                      } else {
-                        onMessageSeller(item);
-                      }
-                    }}
+                    type="button"
+                    onClick={() => onMessageSeller(item)}
                   >
                     Message Seller (UC-04)
                   </button>
