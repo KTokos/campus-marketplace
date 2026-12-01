@@ -2,6 +2,9 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 
+// Custom class imports
+const Auth = require('./auth')
+const auth = new Auth();
 const { MongoClient, ObjectId } = require("mongodb");
 const client = new MongoClient(process.env.MONGODB_URI);
 
@@ -22,22 +25,48 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'Campus Marketplace Backend' });
 });
 
-// UC-01: Verify Student Account route stubs
+// ----- UC-01: User Registration, Authentication, & Access Control Endpoints -----
+
+// /api/auth/register:
+//    POST endpoint that takes the passed in name, email and password
+//    and sends a registration email.
 app.post('/api/auth/register', (req, res) => {
-  const { name, email, studentId } = req.body;
-  if (!email || !email.endsWith('.edu')) {
-    return res.status(400).json({ error: 'Valid university email required' });
-  }
-  res.status(200).json({ message: 'Verification challenge sent', email });
+  // Extract the user details from the body
+  const { name, email, password } = req.body;
+  
+  // Send off the registration process to the auth class
+  return auth.register(req, res, name, email, password);
 });
 
+// /api/auth/verify:
+//    POST endpoint that takes the passed in email and code and
+//    verifies the code sent to the email.
 app.post('/api/auth/verify', (req, res) => {
   const { email, code } = req.body;
-  if (code !== '123456') {
-    return res.status(400).json({ error: 'Invalid or expired verification code' });
-  }
-  res.status(200).json({ message: 'Account verified successfully', email, verified: true });
+  
+  // Send off the verification process to the auth class
+  return auth.verify(req, res, email, code);
 });
+
+// /api/auth/users:
+//    GET endpoint that simply returns the currentUsers array for now.
+app.get('/api/auth/users', (req, res) => {
+  return auth.getUsers(req, res);
+});
+
+// /api/auth/users/:userId:
+//    GET endpoint that will eventually be used to fetch account details.
+app.get('/api/auth/users/:userId', (req, res) => {
+  // Extract the userId from url params
+  const { userId } = req.params;
+})
+
+app.post('/api/auth/login', (req, res) => {
+  const { email, password } = req.body;
+
+  // Send off the login process to the auth class
+  return auth.login(req, res, email, password);
+})
 
 // UC-02 & UC-03 & UC-05: Listings route stubs
 app.get('/api/listings', async (req, res) => {
