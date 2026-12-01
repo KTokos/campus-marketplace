@@ -20,11 +20,11 @@ class Auth {
             return res.status(400).json({ error: 'Name and password are required.' });
         }
 
-        // Check username against MongoDB (for now the currentUsers array)
+        // Check username, and email against MongoDB (for now the currentUsers array)
         for (const user of this.currentUsers) {
             // Check if a user exists under this name already
-            if (user.name === name) {
-                return res.status(400).json({ error: 'Name already exists.' });
+            if (user.name === name || user.email === email) {
+                return res.status(400).json({ error: 'User already exists.' });
             }
         }
 
