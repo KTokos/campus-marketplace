@@ -1,157 +1,517 @@
+:root {
+  --ua-purple: #46166b;
+  --ua-purple-dark: #330f4f;
+  --ua-purple-soft: #f3edf7;
+  --ua-gold: #eeb211;
+  --ua-gold-hover: #d69e0c;
+  --ua-gold-soft: #fef7e0;
+
+  --bg-canvas: #f0f2f5;
+  --bg-surface: #ffffff;
+  --bg-hover: #e4e6eb;
+
+  --text-primary: #1c1e21;
+  --text-secondary: #65676b;
+  --border-subtle: #dadde1;
+
+  --status-available-bg: #e7f5ea;
+  --status-available-text: #1b5e20;
+  --status-sold-bg: #fdecea;
+  --status-sold-text: #b71c1c;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+html {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.45;
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+}
+
+:where(html, body, header, nav, div, form, input, select, textarea, button) {
+  box-sizing: border-box;
+}
+
 body {
-  font-family: Arial, sans-serif;
   margin: 0;
-  padding: 20px;
-  background: #fdfdfd;
-  color: #333;
+  padding: 0 0 40px 0;
+  min-block-size: 100dvb;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+input, select, textarea, button {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ua-gold);
+  outline-offset: 2px;
 }
 
 .container {
-  max-width: 800px;
-  margin: 0 auto;
+  max-inline-size: 1120px;
+  margin-inline: auto;
+  padding-inline: 16px;
 }
 
+/* Header & Navigation (UAlbany + Facebook Marketplace Top Bar) */
 header {
-  border-bottom: 2px solid #333;
-  padding-bottom: 10px;
-  margin-bottom: 20px;
+  background-color: var(--ua-purple);
+  color: #ffffff;
+  border-bottom: 4px solid var(--ua-gold);
+  border-radius: 0 0 12px 12px;
+  padding: 16px 20px;
+  margin-block-end: 20px;
+  box-shadow: var(--shadow-sm);
 }
 
 header h1 {
-  margin: 0 0 10px 0;
+  margin: 0 0 12px 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+header h1::after {
+  content: "UAlbany" / "";
+  display: inline-block;
+  margin-inline-start: 10px;
+  padding: 3px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background-color: var(--ua-gold);
+  color: var(--ua-purple-dark);
+  border-radius: 999px;
+  vertical-align: middle;
 }
 
 nav {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-block-end: 12px;
 }
 
 button {
-  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 36px;
+  padding: 7px 14px;
   cursor: pointer;
-  background: #f0f0f0;
-  border: 1px solid #777;
-  border-radius: 3px;
-  font-size: 14px;
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
-button:hover {
-  background: #ddd;
+button:hover:not(:disabled) {
+  background-color: #d8dadf;
 }
 
-button.active {
-  background: #333;
-  color: white;
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+header nav button {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+}
+
+header nav button:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.25);
+}
+
+header nav button.active {
+  background-color: var(--ua-gold);
+  color: var(--ua-purple-dark);
+  border-color: var(--ua-gold);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
 button.danger {
-  color: #a00;
-  border-color: #a00;
+  background-color: #ffffff;
+  color: var(--status-sold-text);
+  border-color: #e5b7b7;
+}
+
+button.danger:hover:not(:disabled) {
+  background-color: var(--status-sold-bg);
 }
 
 .user-status {
-  font-size: 13px;
-  color: #555;
-  margin-top: 5px;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.92);
+  margin-block-start: 6px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
+.user-status button {
+  min-block-size: 26px;
+  padding: 2px 10px !important;
+  font-size: 0.78rem !important;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.user-status button:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.28);
+}
+
+/* Main Surface Card */
 .card {
-  border: 1px solid #ccc;
-  padding: 15px;
-  margin-bottom: 15px;
-  border-radius: 4px;
-  background: white;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  padding: 22px;
+  margin-block-end: 18px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
 }
 
+.card h2 {
+  margin: 0 0 8px 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--ua-purple);
+}
+
+.card > p {
+  margin: 0 0 14px 0;
+  color: var(--text-secondary);
+}
+
+/* Forms */
 .form-group {
-  margin-bottom: 12px;
+  margin-block-end: 14px;
+  max-inline-size: 560px;
 }
 
 label {
   display: block;
-  font-weight: bold;
-  font-size: 14px;
-  margin-bottom: 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-block-end: 5px;
+  color: var(--text-primary);
 }
 
 input, select, textarea {
-  width: 100%;
-  padding: 8px;
-  box-sizing: border-box;
-  border: 1px solid #bbb;
-  border-radius: 3px;
-  font-size: 14px;
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  font-size: 0.94rem;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
 }
 
+textarea {
+  resize: vertical;
+  min-block-size: 92px;
+}
+
+form button[type="submit"],
+.card > button:not(.danger) {
+  background-color: var(--ua-purple);
+  color: #ffffff;
+  border-color: var(--ua-purple);
+}
+
+form button[type="submit"]:hover:not(:disabled),
+.card > button:not(.danger):hover:not(:disabled) {
+  background-color: var(--ua-purple-dark);
+}
+
+/* Alerts */
 .message-box {
-  padding: 8px 12px;
-  margin-bottom: 12px;
-  border-radius: 3px;
-  font-size: 14px;
+  padding: 10px 14px;
+  margin-block-end: 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  border: 1px solid transparent;
 }
 
 .error {
-  background: #ffe6e6;
-  border: 1px solid #ff9999;
-  color: #900;
+  background-color: var(--status-sold-bg);
+  border-color: #f5c2c0;
+  color: var(--status-sold-text);
 }
 
 .success {
-  background: #e6ffe6;
-  border: 1px solid #99ff99;
-  color: #060;
+  background-color: var(--status-available-bg);
+  border-color: #b8dfbf;
+  color: var(--status-available-text);
 }
 
+/* Status Tags / Badges */
 .tag {
   display: inline-block;
-  padding: 2px 6px;
-  font-size: 12px;
-  border: 1px solid #999;
-  border-radius: 3px;
-  margin-left: 6px;
+  padding: 2px 9px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border: 0;
+  border-radius: 999px;
+  margin-inline-start: 6px;
+  background-color: var(--status-available-bg);
+  color: var(--status-available-text);
 }
 
 .tag-verified {
-  background: #d4edda;
-  color: #155724;
+  background-color: var(--ua-gold);
+  color: var(--ua-purple-dark);
+}
+
+.user-status .tag:not(.tag-verified) {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
 }
 
 .tag-sold {
-  background: #f8d7da;
-  color: #721c24;
+  background-color: var(--status-sold-bg);
+  color: var(--status-sold-text);
 }
 
-.listing-item {
-  border: 1px solid #ddd;
-  padding: 12px;
-  margin-bottom: 10px;
-  border-radius: 3px;
+/* UC-03 Facebook Marketplace Search & Card Grid */
+.card:has(#listing-search) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 16px;
+  align-items: start;
 }
 
+.card:has(#listing-search) > :not(.listing-item) {
+  grid-column: 1 / -1;
+}
+
+.card:has(#listing-search) > div:has(#listing-search) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  background-color: var(--ua-purple-soft);
+  border: 1px solid #dfd1eb;
+  padding: 14px;
+  border-radius: 10px;
+  margin-block-end: 4px !important;
+}
+
+.card:has(#listing-search) > div:has(#listing-search) label {
+  flex: 1 0 100%;
+  margin-block-end: 2px;
+  color: var(--ua-purple-dark);
+  font-size: 0.85rem;
+}
+
+.card:has(#listing-search) > div:has(#listing-search) #listing-search {
+  flex: 2 1 220px;
+  border-radius: 999px;
+  padding-inline: 14px;
+}
+
+.card:has(#listing-search) > div:has(#listing-search) select,
+.card:has(#listing-search) > div:has(#listing-search) input[type="number"] {
+  flex: 1 1 115px;
+  inline-size: auto !important;
+  min-inline-size: 110px;
+  border-radius: 999px;
+  padding-inline: 12px;
+}
+
+.card:has(#listing-search) .listing-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0;
+  margin-block-end: 0;
+  background-color: var(--bg-surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card:has(#listing-search) .listing-item:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.card:has(#listing-search) .listing-item::before {
+  content: "";
+  display: block;
+  block-size: 76px;
+  background: linear-gradient(135deg, var(--ua-purple) 0%, #632891 65%, var(--ua-gold) 150%);
+  border-bottom: 3px solid var(--ua-gold);
+}
+
+.card:has(#listing-search) .listing-item > div:first-child {
+  padding: 12px 14px 4px;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.card:has(#listing-search) .listing-item > div:first-child strong:first-child {
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.card:has(#listing-search) .listing-item > div:first-child strong:last-child {
+  font-size: 1.08rem;
+  color: var(--ua-purple);
+  white-space: nowrap;
+}
+
+.card:has(#listing-search) .listing-item > div:nth-child(2) {
+  padding: 0 14px 8px;
+  color: var(--text-secondary);
+}
+
+.card:has(#listing-search) .listing-item > div:nth-child(3) {
+  padding: 0 14px 14px;
+  margin-block-start: auto !important;
+}
+
+.card:has(#listing-search) .listing-item > div:nth-child(3) button {
+  inline-size: 100%;
+  padding: 8px 12px !important;
+  font-size: 0.88rem !important;
+  background-color: var(--ua-purple-soft);
+  color: var(--ua-purple);
+  border: 1px solid #d5c2e6;
+}
+
+.card:has(#listing-search) .listing-item > div:nth-child(3) button:hover:not(:disabled) {
+  background-color: #e7dbf2;
+}
+
+.card:has(#listing-search) .listing-item > div:nth-child(4) {
+  margin-block-start: 0 !important;
+  padding: 12px 14px !important;
+  background-color: var(--ua-purple-soft) !important;
+  border-top: 1px solid #dfd1eb !important;
+  font-size: 0.88rem;
+}
+
+.card:has(#listing-search) .listing-item > div:nth-child(4) p {
+  margin: 0 0 8px 0;
+}
+
+.card:has(#listing-search) .listing-item > div:nth-child(4) button {
+  inline-size: 100%;
+  background-color: var(--ua-purple);
+  color: #ffffff;
+  border-color: var(--ua-purple);
+  margin-block-start: 4px;
+}
+
+.card:has(#listing-search) .listing-item > div:nth-child(4) button:hover:not(:disabled) {
+  background-color: var(--ua-purple-dark);
+}
+
+/* UC-05 Manage Listings Rows */
+.card:not(:has(#listing-search)) .listing-item {
+  border: 1px solid var(--border-subtle);
+  border-inline-start: 4px solid var(--ua-purple);
+  padding: 14px 16px;
+  margin-block-end: 12px;
+  border-radius: 10px;
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.card:not(:has(#listing-search)) .listing-item button:not(.danger) {
+  background-color: var(--ua-gold);
+  color: var(--ua-purple-dark);
+  border-color: var(--ua-gold);
+  font-weight: 700;
+}
+
+.card:not(:has(#listing-search)) .listing-item button:not(.danger):hover:not(:disabled) {
+  background-color: var(--ua-gold-hover);
+}
+
+/* UC-04 Messenger Style Chat */
 .chat-history {
-  height: 180px;
+  block-size: 280px;
   overflow-y: auto;
-  border: 1px solid #ccc;
-  padding: 10px;
-  background: #fafafa;
-  margin-bottom: 10px;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 14px;
+  background-color: #fafafa;
+  margin-block-end: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .chat-bubble {
-  margin-bottom: 8px;
-  padding: 6px 10px;
-  border-radius: 4px;
-  font-size: 13px;
+  max-inline-size: 78%;
+  margin-block-end: 0;
+  padding: 9px 13px;
+  border-radius: 16px;
+  font-size: 0.9rem;
+  overflow-wrap: break-word;
 }
 
 .chat-me {
-  background: #e1f5fe;
-  text-align: right;
+  align-self: flex-end;
+  background-color: var(--ua-purple);
+  color: #ffffff;
+  border-end-end-radius: 4px;
+  text-align: left;
 }
 
 .chat-other {
-  background: #eee;
+  align-self: flex-start;
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+  border-end-start-radius: 4px;
   text-align: left;
+}
+
+.card:has(.chat-history) form input {
+  flex: 1;
+  min-inline-size: 0;
+  border-radius: 999px;
+  padding-inline: 16px;
+}
+
+.card:has(.chat-history) form button {
+  border-radius: 999px;
+  padding-inline: 20px;
+}
+
+@media (forced-colors: active) {
+  .card,
+  .listing-item,
+  button {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:has(#listing-search) .listing-item {
+    transition: none;
+  }
 }
