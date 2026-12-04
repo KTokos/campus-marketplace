@@ -33,7 +33,7 @@ app.get('/api/health', (req, res) => {
 app.post('/api/auth/register', (req, res) => {
   // Extract the user details from the body
   const { name, email, password } = req.body;
-  
+
   // Send off the registration process to the auth class
   return auth.register(req, res, name, email, password);
 });
@@ -43,7 +43,7 @@ app.post('/api/auth/register', (req, res) => {
 //    verifies the code sent to the email.
 app.post('/api/auth/verify', (req, res) => {
   const { email, code } = req.body;
-  
+
   // Send off the verification process to the auth class
   return auth.verify(req, res, email, code);
 });
@@ -177,55 +177,172 @@ app.delete('/api/listings/:id', async (req, res) => {
   }
 });
 
-// UC-04: message seller
-// temporary in-memory message storage for prototype testing
-const messages = [];
+// ----- uc-04: message a seller (us-06) -----
 
-// retrieve those messages that belongs to a conversation
-app.get('/api/messages/:conversationId', (req, res) => {
-  const { conversationId } = req.params;
+// retrieve sent and received messages for user
+// identity is supplied by client until secure authentication
+// is integrated by team.
+app.get('/api/messages', async (req, res) => {
+  try {
+    const { userId } = req.query;
 
-  const conversationMessages = messages.filter(
-    (message) => message.conversationId === conversationId
-  );
+    if (typeof userId !== 'string' || !userId.trim()) {
+      return res.status(400).json({
+        error: 'User email is required.'
+      });
+    }
 
-  res.json(conversationMessages);
-});
+    const messages = await client.db()
+    .collection('messages')
+    .find({
+      $or: [
+        { senderId: userId.trim() },
+        { receiverId: userId.trim() }
+      ]
+    })
+    .sort({ sentAt: 1 })
+    .toArray();
 
-// send new message
-app.post('/api/messages', (req, res) => {
-  const { conversationId, text, senderId, receiverId } = req.body;
-
-  if (
-    typeof conversationId !== 'string' ||
-    !conversationId.trim() ||
-    typeof text !== 'string' ||
-    !text.trim() ||
-    typeof senderId !== 'string' ||
-    !senderId.trim() ||
-    typeof receiverId !== 'string' ||
-    !receiverId.trim()
-  ) {
-    return res.status(400).json({
-      error: 'Conversation, sender, receiver, and message text are required.'
+    res.json(messages);
+  } catch (error) {
+    res.status(500).json({
+      error: 'Failed to retrieve messages.'
     });
   }
+});
 
-  const newMessage = {
-    id: String(messages.length + 1),
-    conversationId: conversationId.trim(),
-    senderId: senderId.trim(),
-    receiverId: receiverId.trim(),
-    text: text.trim(),
-    sentAt: new Date().toISOString()
-  };
+// retrieve messages associated with specific listing
+// and requesting user's email.
+app.get('/api/messages/:conversationId', async (req, res) => {
+  try {
+    const { conversationId } = req.params;
+    const { userId } = req.query;
 
-  messages.push(newMessage);
+    if (!ObjectId.isValid(conversationId)) {
+      return res.status(400).json({
+        error: 'Invalid listing ID.'
+      });
+    }
 
-  res.status(201).json({
-    message: 'Message sent successfully',
-    data: newMessage
-  });
+    if (typeof userId !== 'string' || !userId.trim()) {
+      return res.status(400).json({
+        error: 'User email is required.'
+      });
+    }
+
+    const messages = await client.db()
+    .collection('messages')
+    .find({
+      conversationId,
+      $or: [
+        { senderId: userId.trim() },
+        { receiverId: userId.trim() }
+      ]
+    })
+    .sort({ sentAt: 1 })
+    .toArray();
+
+    res.json(messages);
+  } catch (error) {
+    res.status(500).json({
+      error: 'Failed to load conversation.'
+    });
+  }
+});
+
+// validate and store new buyer inquiry
+app.post('/api/messages', async (req, res) => {
+  try {
+    const {
+      conversationId,
+      text,
+      senderId,
+      receiverId
+    } = req.body;
+
+    // reject missing or invalid fields
+    if (
+      typeof conversationId !== 'string' ||
+      !ObjectId.isValid(conversationId) ||
+      typeof text !== 'string' ||
+      !text.trim() ||
+      typeof senderId !== 'string' ||
+      !senderId.trim() ||
+      typeof receiverId !== 'string' ||
+      !receiverId.trim()
+    ) {
+      return res.status(400).json({
+        error: 'Valid listing, sender, receiver, and message text are required.'
+      });
+    }
+
+    // retrieve actual listing from MongoDB
+    const listing = await client.db()
+      .collection('listings')
+      .findOne({
+        _id: new ObjectId(conversationId)
+      });
+
+    // reject those inquiries about removed listings
+    if (!listing) {
+      return res.status(404).json({
+        error: 'This listing no longer exists.'
+      });
+    }
+
+    // reject those inquiries about unavailable listings
+    if (listing.status !== 'Available') {
+      return res.status(400).json({
+        error: 'This listing is no longer available.'
+      });
+    }
+
+    // prevent the users from messaging themselves
+    if (
+      senderId.trim().toLowerCase() ===
+      listing.sellerEmail.trim().toLowerCase()
+    ) {
+      return res.status(400).json({
+        error: 'You cannot message yourself about your own listing.'
+      });
+    }
+
+    // ensure receiver is the actual listing owner
+    if (receiverId.trim() !== listing.sellerEmail) {
+      return res.status(400).json({
+        error: 'The selected seller does not match this listing.'
+      });
+    }
+
+    // create message record
+    const newMessage = {
+      conversationId,
+      senderId: senderId.trim(),
+      receiverId: listing.sellerEmail,
+      itemTitle: listing.title,
+      text: text.trim(),
+      sentAt: new Date().toISOString()
+    };
+
+    // stores message permanently in mongoDB
+    const result = await client.db()
+      .collection('messages')
+      .insertOne(newMessage);
+
+    // returns success only after the database insertion
+    res.status(201).json({
+      message: 'Message sent successfully',
+      data: {
+        ...newMessage,
+        _id: result.insertedId,
+        id: String(result.insertedId)
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      error: 'Failed to send message. Please try again.'
+    });
+  }
 });
 
 connectDB().then(() => {
