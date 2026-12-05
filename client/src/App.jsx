@@ -26,10 +26,22 @@ export default function App() {
   // ----- Methods -----
 
   // handleVerifySuccess(user):
-  //    Updates the current user and changes the tab to pushlish
+  // updates current user and clears previous messaging data
   function handleVerifySuccess(user) {
     setCurrentUser(user);
+    setActiveItem(null);
+    setMessages([]);
+    setMessageError('');
     setActiveTab('publish');
+  }
+
+  // it clears account and messaging data when user signs out
+  function handleSignOut() {
+    setCurrentUser(null);
+    setActiveItem(null);
+    setMessages([]);
+    setMessageError('');
+    setActiveTab('verify');
   }
 
   // handleAddListing(newListing):
@@ -52,24 +64,48 @@ export default function App() {
   }
 
   // handleMessageSeller(item):
-  //    Updates the active item to the passed in item and sets the tab to messages
+  // it opens selected listing's messaging interface
   function handleMessageSeller(item) {
+    setMessages([]);
     setActiveItem(item);
     setMessageError('');
     setActiveTab('messages');
   }
 
-  useEffect(() => {
-    if (activeTab !== 'messages' || !activeItem) return;
+  // it opens all sent and received messages for current user
+  function handleOpenInbox() {
+    setActiveItem(null);
+    setMessages([]);
+    setMessageError('');
+    setActiveTab('messages');
+  }
 
-    const conversationId = String(activeItem.id);
+  useEffect(() => {
+    // only retrieve messages for verified student
+    if (
+      activeTab !== 'messages' ||
+      !currentUser?.isVerified
+    ) return;
+
+    // a selected listings loads its own messages
+    // without selected listing, load user's inbox
+    const conversationId = activeItem
+      ? String(activeItem._id)
+      : null;
+
+
     let cancelled = false;
 
     async function loadMessages() {
       try {
-        const response = await fetch(
-          `${API_URL}/api/messages/${encodeURIComponent(conversationId)}`
-        );
+        // it selects the conversation or inbox endpoint
+        const userId = encodeURIComponent(currentUser.email);
+
+        const endpoint = conversationId
+          ? `${API_URL}/api/messages/${encodeURIComponent(conversationId)}?userId=${userId}`
+          : `${API_URL}/api/messages?userId=${userId}`;
+
+        const response = await fetch(endpoint);
 
         if (!response.ok) {
           throw new Error('Could not load messages.')
@@ -78,13 +114,14 @@ export default function App() {
         const data = await response.json();
 
         if (!cancelled) {
+          // it converts mongoDB message records into frontend message objects
           setMessages(data.map((message) => ({
             ...message,
+            id: String(message._id),
             sender: message.senderId,
             receiver: message.receiverId,
-            itemTitle: activeItem.title
+            itemTitle: message.itemTitle || activeItem?.title || 'Listing'
           })));
-
           setMessageError('');
         }
       } catch (error) {
@@ -99,7 +136,7 @@ export default function App() {
       return () => {
         cancelled = true;
       };
-    }, [activeTab, activeItem]);
+    }, [activeTab, activeItem, currentUser]);
 
 
   async function handleSendMessage(msg) {
@@ -115,7 +152,7 @@ export default function App() {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          conversationId: String(activeItem.id),
+          conversationId: String(activeItem._id),
           senderId: currentUser.email,
           receiverId: activeItem.sellerEmail,
           text: msg.text
@@ -154,7 +191,7 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         currentUser={currentUser}
-        onSignOut={() => setCurrentUser(null)}
+        onSignOut={handleSignOut}
       />
 
       {activeTab === 'verify' && (
@@ -183,11 +220,13 @@ export default function App() {
 
       {activeTab === 'messages' && (
         <MessagingView
+          key={`${currentUser?.email || 'guest'}-${activeItem?._id || 'inbox'}`}
           currentUser={currentUser}
           messages={messages}
           activeItem={activeItem}
           onSendMessage={handleSendMessage}
           onGoToVerify={() => setActiveTab('verify')}
+          onOpenInbox={handleOpenInbox}
           messageError={messageError}
         />
       )}
