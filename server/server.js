@@ -25,6 +25,10 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'Campus Marketplace Backend' });
 });
 
+// Select a database and a collection
+const db = client.db("campus_marketplace");
+const users = db.collection("users");
+
 // ----- UC-01: User Registration, Authentication, & Access Control Endpoints -----
 
 // /api/auth/register:
@@ -35,7 +39,7 @@ app.post('/api/auth/register', (req, res) => {
   const { name, email, password } = req.body;
 
   // Send off the registration process to the auth class
-  return auth.register(req, res, name, email, password);
+  return auth.register(users, req, res, name, email, password);
 });
 
 // /api/auth/verify:
@@ -45,13 +49,13 @@ app.post('/api/auth/verify', (req, res) => {
   const { email, code } = req.body;
 
   // Send off the verification process to the auth class
-  return auth.verify(req, res, email, code);
+  return auth.verify(users, req, res, email, code);
 });
 
 // /api/auth/users:
 //    GET endpoint that simply returns the currentUsers array for now.
 app.get('/api/auth/users', (req, res) => {
-  return auth.getUsers(req, res);
+  return auth.getUsers(users, req, res);
 });
 
 // /api/auth/users/:userId:
@@ -65,7 +69,7 @@ app.post('/api/auth/login', (req, res) => {
   const { email, password } = req.body;
 
   // Send off the login process to the auth class
-  return auth.login(req, res, email, password);
+  return auth.login(users, req, res, email, password);
 })
 
 // UC-02 & UC-03 & UC-05: Listings route stubs
