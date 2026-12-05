@@ -60,17 +60,45 @@ app.get('/api/auth/users', (req, res) => {
 
 // /api/auth/users/:userId:
 //    GET endpoint that will eventually be used to fetch account details.
-app.get('/api/auth/users/:userId', (req, res) => {
-  // Extract the userId from url params
-  const { userId } = req.params;
-})
+app.get('/api/auth/users/:userId', async (req, res) => {
+  try {
+    // Extract the userId from url params
+    const { userId } = req.params;
+
+    // Validate the userId as an ObjectID
+    if (!ObjectId.isValid(userId)) {
+      return res.status(400).json({ error: "Invalid user ID format." });
+    }
+
+    // Convert string to ObjectId and exclude the password hash from the projection
+    const user = await users.findOne(
+      { _id: new ObjectId(userId) },
+      { projection: { hash: 0 } }
+    );
+
+    // Verify user exists
+    if (!user) {
+      // User doesn't exist
+      return res.status(404).json({ error: "No user found." });
+    }
+
+    // User exists
+    return res.status(200).json({
+      message: "User found.",
+      user: user
+    });
+  } catch (error) {
+    console.error("Error fetching user details:", error);
+    return res.status(500).json({ error: "Server error retrieving user details. "});
+  }
+});
 
 app.post('/api/auth/login', (req, res) => {
   const { email, password } = req.body;
 
   // Send off the login process to the auth class
   return auth.login(users, req, res, email, password);
-})
+});
 
 // UC-02 & UC-03 & UC-05: Listings route stubs
 app.get('/api/listings', async (req, res) => {
@@ -149,7 +177,7 @@ app.patch('/api/listings/:id/status', async (req, res) => {
     }
 
     let newStatus;
-    if(listing.status === 'Available') {
+    if (listing.status === 'Available') {
       newStatus = 'Sold';
     } else {
       newStatus = 'Available';
@@ -197,15 +225,15 @@ app.get('/api/messages', async (req, res) => {
     }
 
     const messages = await client.db()
-    .collection('messages')
-    .find({
-      $or: [
-        { senderId: userId.trim() },
-        { receiverId: userId.trim() }
-      ]
-    })
-    .sort({ sentAt: 1 })
-    .toArray();
+      .collection('messages')
+      .find({
+        $or: [
+          { senderId: userId.trim() },
+          { receiverId: userId.trim() }
+        ]
+      })
+      .sort({ sentAt: 1 })
+      .toArray();
 
     res.json(messages);
   } catch (error) {
@@ -235,16 +263,16 @@ app.get('/api/messages/:conversationId', async (req, res) => {
     }
 
     const messages = await client.db()
-    .collection('messages')
-    .find({
-      conversationId,
-      $or: [
-        { senderId: userId.trim() },
-        { receiverId: userId.trim() }
-      ]
-    })
-    .sort({ sentAt: 1 })
-    .toArray();
+      .collection('messages')
+      .find({
+        conversationId,
+        $or: [
+          { senderId: userId.trim() },
+          { receiverId: userId.trim() }
+        ]
+      })
+      .sort({ sentAt: 1 })
+      .toArray();
 
     res.json(messages);
   } catch (error) {
