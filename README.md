@@ -36,6 +36,7 @@ campus-marketplace/
    - Simple registration form with `.edu` check and 4-digit verification code (`1234`).
 2. **UC-02: Publish a Listing** (`PublishListing.jsx`)
    - Simple form (title, price, category, pickup spot, description) to post a new listing.
+
 3. **UC-03: Search and Inspect Listings** (`SearchBrowseListings.jsx`)
    - Search listings by keywords in titles and descriptions.
    - Filter listings by category.
@@ -44,6 +45,8 @@ campus-marketplace/
    - Display the number of available listings.
    - Exclude sold and removed listings from search results.
    - Inspect listing descriptions, pickup locations, and seller contact information.
+
+
 4. **UC-04: Message a Seller** (`MessagingView.jsx`)
    - Chat box to type and send messages to sellers regarding items.
 5. **UC-05: Mark Sold or Remove a Listing** (`ManageListings.jsx`)
