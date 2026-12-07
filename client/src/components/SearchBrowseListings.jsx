@@ -1,52 +1,55 @@
+import { useState, useEffect } from 'react';
+const API_URL = 'http://localhost:5001';
 
-import { useState } from 'react';
+export default function SearchBrowseListings({ onMessageSeller, currentUser, onGoToVerify }) {
+  // ----- State variables / setters -----
 
-export default function SearchBrowseListings({
-  listings = [],
-  onMessageSeller,
-  currentUser,
-  onGoToVerify
-}) {
+  const [listings, setListings] = useState([]);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
+  const [status, setStatus] = useState('any');
+  const [min, setMin] = useState('');
+  const [max, setMax] = useState('');
   const [selectedItem, setSelectedItem] = useState(null);
 
-  // Filter available listings by keyword, category, and price.
-  const filtered = listings.filter((item) => {
-    const status = (item.status || 'Available').toLowerCase();
+  // Returns the filtered item list based on the search input or selected category
+  useEffect(() => {
+    async function loadListings() {
+      const params = new URLSearchParams();
+      if (search) {
+        params.append('search', search);
+      }
+      if (category && category !== 'All') {
+        params.append('category', category);
+      }
+      if (status && status !== 'any') {
+        params.append('status', status);
+      }
+      if (min) {
+        params.append('min', min);
+      }
+      if (max) {
+        params.append('max', max);
+      }
 
-    // Sold and removed listings are not available for purchase.
-    if (status === 'sold' || status === 'removed') {
-      return false;
+      try {
+        const response = await fetch(`${API_URL}/api/listings?${params.toString()}`);
+        const data = await response.json();
+        setListings(data);
+      } catch (err) {
+        setListings([]);
+      }
     }
 
-    const keyword = search.trim().toLowerCase();
-    const title = (item.title || '').toLowerCase();
-    const description = (item.description || '').toLowerCase();
-
-    const matchesSearch =
-      title.includes(keyword) || description.includes(keyword);
-
-    const matchesCategory =
-      category === 'All' || item.category === category;
-
-    const price = Number(item.price);
-
-    const matchesMin =
-      minPrice === '' || price >= Number(minPrice);
-
-    const matchesMax =
-      maxPrice === '' || price <= Number(maxPrice);
-
-    return (
-      matchesSearch &&
-      matchesCategory &&
-      matchesMin &&
-      matchesMax
-    );
-  });
+    loadListings();
+  }, [search, category, status, min, max]);
+  //old one
+  /*const filtered = listings.filter((item) => {
+    const matchesSearch = item.title.toLowerCase().includes(search.toLowerCase()) ||
+                          item.description.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory = category === 'All' || item.category === category;
+    return matchesSearch && matchesCategory;
+  });*/ 
 
   function clearFilters() {
     setSearch('');
@@ -71,77 +74,45 @@ export default function SearchBrowseListings({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+
+        <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: '150px' }}>
+          <option value="All">All Categories</option>
+          <option value="Textbooks">Textbooks</option>
+          <option value="Electronics">Electronics</option>
+          <option value="Furniture">Furniture</option>
+          <option value="Supplies">Supplies</option>
+          <option value="Other">Other</option>
+        </select>
+
+        <select value={status} onChange={(e) => setStatus(e.target.value)} style={{ width: '150px' }}>
+          <option value="any">Any</option>
+          <option value="available">Available only</option>
+          <option value="sold">Sold only</option>
+        </select>
+
+        <input
+          type="number"
+          placeholder="Min price"
+          value={min}
+          onChange={(e) => setMin(e.target.value)}
+          style={{ width: '100px' }}
+        />
+
+        <input
+          type="number"
+          placeholder="Max price"
+          value={max}
+          onChange={(e) => setMax(e.target.value)}
+          style={{ width: '100px' }}
+        />
       </div>
 
-      <div style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: '12px',
-        marginBottom: '15px'
-      }}>
-        <div>
-          <label htmlFor="listing-category">Category</label>
-          <select
-            id="listing-category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option value="All">All Categories</option>
-            <option value="Textbooks">Textbooks</option>
-            <option value="Electronics">Electronics</option>
-            <option value="Furniture">Furniture</option>
-            <option value="Supplies">Supplies</option>
-            <option value="Other">Other</option>
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="minimum-price">Minimum price ($)</label>
-          <input
-            id="minimum-price"
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="No minimum"
-            value={minPrice}
-            onChange={(e) => setMinPrice(e.target.value)}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="maximum-price">Maximum price ($)</label>
-          <input
-            id="maximum-price"
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="No maximum"
-            value={maxPrice}
-            onChange={(e) => setMaxPrice(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <button type="button" onClick={clearFilters}>
-        Clear Filters
-      </button>
-
-      <p>
-        <strong>{filtered.length}</strong> available listing(s) found.
-      </p>
-
-      {filtered.length === 0 ? (
-        <div className="message-box">
-          No listings found. Try changing your search or filters.
-        </div>
+      {listings.length === 0 ? (
+        <p style={{ color: '#666' }}>No listings found. Post a new one under 'Post Listing'!</p>
       ) : (
-        filtered.map((item) => (
-          <div key={item.id} className="listing-item">
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: '10px'
-            }}>
+        listings.map((item) => (
+          <div key={item._id} className="listing-item">
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <strong>{item.title}</strong>
               <strong>${Number(item.price).toFixed(2)}</strong>
             </div>
@@ -152,29 +123,18 @@ export default function SearchBrowseListings({
 
             <div style={{ marginTop: '8px' }}>
               <button
-                type="button"
-                onClick={() =>
-                  setSelectedItem(
-                    selectedItem?.id === item.id ? null : item
-                  )
-                }
+                onClick={() => setSelectedItem(selectedItem?._id === item._id ? null : item)}
+                style={{ fontSize: '12px', padding: '3px 8px' }}
               >
-                {selectedItem?.id === item.id
-                  ? 'Hide Details'
-                  : 'Inspect Details'}
+                {selectedItem?._id === item._id ? 'Hide Details' : 'Inspect Details'}
               </button>
             </div>
 
-            {selectedItem?.id === item.id && (
-              <div style={{
-                marginTop: '10px',
-                padding: '10px',
-                background: '#f9f9f9',
-                borderTop: '1px solid #eee'
-              }}>
-                <p>
-                  <strong>Description:</strong> {item.description}
-                </p>
+            {selectedItem?._id === item._id && (
+              <div style={{ marginTop: '10px', padding: '10px', background: '#f9f9f9', borderTop: '1px solid #eee' }}>
+                <p><strong>Description:</strong> {item.description}</p>
+                <p><strong>Pickup Spot:</strong> {item.location}</p>
+                <p><strong>Seller:</strong> {item.sellerEmail}</p>
 
                 <p>
                   <strong>Pickup Spot:</strong> {item.location}

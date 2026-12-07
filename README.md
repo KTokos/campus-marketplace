@@ -71,7 +71,8 @@ campus-marketplace/
 
    ```bash
    cd server
-   npm install
+   npm install mongodb
+   npm install bcrypt
    node server.js
    ```
 
