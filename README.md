@@ -76,4 +76,8 @@ campus-marketplace/
    node server.js
    ```
 
+3. **Create .env File**
+
+   * Place MONGODB_URI in env file with your own configured URL
+
    Runs on `http://localhost:5001`.
